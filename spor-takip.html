@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<title>SportPro</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0a0a;--bg2:#141414;--bg3:#1e1e1e;--bg4:#252525;
+  --border:#2a2a2a;--border2:#333;
+  --text:#f0f0f0;--text2:#888;--text3:#555;
+  --green:#22c55e;--green2:#16a34a;--green-dim:rgba(34,197,94,.12);
+  --blue:#3b82f6;--blue-dim:rgba(59,130,246,.15);
+  --amber:#f59e0b;--amber-dim:rgba(245,158,11,.12);
+  --red:#ef4444;--red-dim:rgba(239,68,68,.12);
+  --r:14px;--r2:10px;--r3:8px;
+  --nav:64px;--safe-bottom:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.5;overscroll-behavior:none}
+body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height:100vh}
+
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(10,10,10,.94);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;z-index:200;padding-bottom:var(--safe-bottom)}
+.nb{flex:1;border:none;background:transparent;color:var(--text3);padding:10px 4px calc(8px + var(--safe-bottom));cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;letter-spacing:.03em;transition:color .2s}
+.nb svg{width:22px;height:22px;stroke-width:1.8;transition:transform .2s}
+.nb.active{color:var(--green)}
+.nb.active svg{transform:translateY(-1px)}
+
+main{flex:1;overflow-y:auto;padding:20px 16px calc(var(--nav) + 20px + var(--safe-bottom))}
+.page{display:none;animation:fadeIn .2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.page-title{font-size:28px;font-weight:600;letter-spacing:-.5px;margin-bottom:2px}
+.page-sub{color:var(--text2);font-size:13px;margin-bottom:22px}
+.section-label{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;margin-bottom:10px;margin-top:20px}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:12px}
+
+.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.metric-grid.two{grid-template-columns:repeat(2,1fr)}
+.metric{background:var(--bg3);border-radius:var(--r2);padding:12px 14px}
+.m-label{font-size:11px;color:var(--text2);margin-bottom:4px;font-weight:500}
+.m-val{font-size:20px;font-weight:600;letter-spacing:-.5px;line-height:1.1}
+.m-unit{font-size:12px;color:var(--text2);font-weight:400}
+
+input[type=number],input[type=text],input[type=date],select{background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:var(--r2);padding:11px 14px;font-size:15px;font-family:'DM Sans',sans-serif;width:100%;outline:none;transition:border-color .2s;-webkit-appearance:none}
+input:focus,select:focus{border-color:var(--green)}
+.input-row{display:flex;gap:8px;align-items:flex-end}
+.input-row input{flex:1}
+.il{font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500}
+
+.btn{border:1px solid var(--border2);background:transparent;color:var(--text);border-radius:var(--r2);padding:11px 18px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;transition:background .15s,border-color .15s;white-space:nowrap}
+.btn:active{opacity:.7}
+.btn-green{background:var(--green);color:#000;border-color:var(--green);font-weight:600}
+.btn-green:hover{background:var(--green2)}
+.btn-block{width:100%;text-align:center;margin-top:8px}
+.btn-sm{padding:7px 14px;font-size:13px}
+
+/* ── WATER BAR ── */
+.water-big-display{text-align:center;margin-bottom:18px}
+.water-big-num{font-size:48px;font-weight:700;letter-spacing:-2px;font-family:'DM Mono',monospace;color:var(--blue);line-height:1}
+.water-big-goal{font-size:14px;color:var(--text3);margin-top:4px}
+
+.water-bar-container{position:relative;height:52px;background:var(--bg3);border-radius:var(--r2);overflow:hidden;margin-bottom:8px;cursor:pointer;user-select:none}
+.water-bar-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#1d4ed8,var(--blue),#60a5fa);border-radius:var(--r2);transition:width .4s cubic-bezier(.4,0,.2,1)}
+.water-bar-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;pointer-events:none}
+.water-bar-left{font-weight:700;font-size:16px;font-family:'DM Mono',monospace}
+.water-bar-right{font-size:13px;color:var(--text2)}
+
+.water-segments{display:flex;gap:3px;margin-bottom:16px}
+.wseg{flex:1;height:4px;border-radius:99px;background:var(--bg4);transition:background .3s}
+.wseg.filled{background:var(--blue)}
+
+.water-btns{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
+.water-adj-btn{width:52px;height:52px;border-radius:50%;border:2px solid var(--border2);background:var(--bg3);color:var(--text);font-size:22px;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif}
+.water-adj-btn:active{transform:scale(.9)}
+.water-adj-btn.minus{border-color:var(--red);color:var(--red)}
+.water-adj-btn.minus:hover{background:var(--red-dim)}
+.water-adj-btn.plus{border-color:var(--blue);color:var(--blue);width:72px;height:72px;font-size:28px}
+.water-adj-btn.plus:hover{background:var(--blue-dim)}
+
+.week-bars{display:flex;gap:6px;align-items:flex-end;height:90px;margin-top:8px}
+.wbar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%}
+.wbar-bg{width:100%;flex:1;background:var(--bg3);border-radius:4px;position:relative;overflow:hidden}
+.wbar-fill{position:absolute;bottom:0;left:0;right:0;background:var(--blue);border-radius:4px;transition:height .5s cubic-bezier(.4,0,.2,1)}
+.wbar-lbl{font-size:10px;color:var(--text3);font-weight:500}
+.wbar-val{font-size:9px;color:var(--text3);font-family:'DM Mono',monospace}
+
+/* ── WEIGHT ── */
+.weight-log-item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+.weight-log-item:last-child{border:none}
+.wl-date{font-size:13px;color:var(--text2)}
+.wl-kg{font-size:16px;font-weight:600;font-family:'DM Mono',monospace}
+.badge{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600}
+.badge-down{background:var(--green-dim);color:var(--green)}
+.badge-up{background:var(--red-dim);color:var(--red)}
+.badge-same{background:var(--bg4);color:var(--text3)}
+
+/* ── WORKOUT ── */
+.wday{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:8px;overflow:hidden;cursor:pointer}
+.wday.today{border-color:var(--green)}
+.wday-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+.wday-name{font-weight:600;font-size:15px}
+.wday-badge{font-size:11px;padding:3px 10px;border-radius:99px;font-weight:600}
+.bd-today{background:var(--green);color:#000}
+.bd-train{background:var(--green-dim);color:var(--green)}
+.bd-rest{background:var(--bg4);color:var(--text3)}
+.bd-cardio{background:var(--blue-dim);color:var(--blue)}
+.wday-body{display:none;border-top:1px solid var(--border);padding:12px 16px}
+.wday.open .wday-body{display:block}
+.ex-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}
+.ex-row:last-child{border:none}
+.ex-icon{font-size:16px;width:22px;text-align:center}
+.ex-name{flex:1;font-weight:500}
+.ex-sets{font-size:12px;color:var(--text2);font-family:'DM Mono',monospace}
+.chevron{transition:transform .2s;color:var(--text3)}
+.wday.open .chevron{transform:rotate(180deg)}
+
+/* ── LIFTS ── */
+.lift-item{padding:14px 0;border-bottom:1px solid var(--border)}
+.lift-item:last-child{border:none}
+.lift-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.lift-name-text{font-weight:600;font-size:15px}
+.lift-trend{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700}
+.lt-up{background:var(--green-dim);color:var(--green)}
+.lt-down{background:var(--red-dim);color:var(--red)}
+.lt-same{background:var(--bg4);color:var(--text3)}
+.lift-history{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.lift-history::-webkit-scrollbar{display:none}
+.lift-entry{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r3);padding:8px 10px;flex:0 0 auto;text-align:center;min-width:56px}
+.le-date{font-size:10px;color:var(--text3);margin-bottom:3px}
+.le-kg{font-size:15px;font-weight:700;font-family:'DM Mono',monospace}
+.le-reps{font-size:10px;color:var(--text2);margin-top:1px}
+.lift-entry.best{border-color:var(--amber);background:var(--amber-dim)}
+.lift-entry.best .le-kg{color:var(--amber)}
+
+.add-form{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:14px;margin-bottom:16px}
+.add-form-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.add-form-row>*{flex:1;min-width:80px}
+
+.chart-wrap{position:relative;width:100%;height:180px;margin-top:8px}
+
+.today-workout-box{background:var(--green-dim);border:1px solid rgba(34,197,94,.25);border-radius:var(--r2);padding:14px 16px}
+.twb-title{color:var(--green);font-weight:700;font-size:14px;margin-bottom:10px}
+
+.empty{text-align:center;padding:28px 16px;color:var(--text3)}
+.empty-icon{font-size:36px;margin-bottom:8px}
+.empty p{font-size:14px}
+
+/* ── SYNC STATUS ── */
+.sync-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:16px;font-size:12px}
+.sync-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sync-dot.ok{background:var(--green)}
+.sync-dot.local{background:var(--amber)}
+.sync-dot.err{background:var(--red)}
+.sync-dot.syncing{background:var(--blue);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── SETUP SCREEN ── */
+.setup-overlay{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center}
+.setup-overlay.hidden{display:none}
+.setup-logo{font-size:48px;margin-bottom:16px}
+.setup-title{font-size:24px;font-weight:700;margin-bottom:8px}
+.setup-sub{color:var(--text2);font-size:14px;margin-bottom:32px;line-height:1.6}
+.setup-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;width:100%;max-width:400px;text-align:left;margin-bottom:16px}
+.setup-step{font-size:12px;color:var(--text3);font-weight:700;letter-spacing:.08em;margin-bottom:4px}
+.setup-desc{font-size:13px;color:var(--text2);margin-bottom:12px}
+.setup-link{color:var(--blue);text-decoration:none;font-size:13px}
+.setup-or{text-align:center;color:var(--text3);font-size:13px;margin:16px 0}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--green);color:#000;padding:10px 20px;border-radius:99px;font-weight:600;font-size:14px;z-index:999;transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--red);color:#fff}
+</style>
+</head>
+<body>
+
+<!-- SETUP OVERLAY -->
+<div id="setup-overlay" class="setup-overlay hidden">
+  <div class="setup-logo">🏋️</div>
+  <div class="setup-title">SportPro Kurulumu</div>
+  <div class="setup-sub">Telefon ↔ Bilgisayar senkronizasyonu için<br>ücretsiz Supabase hesabı gerekiyor.</div>
+
+  <div class="setup-box">
+    <div class="setup-step">ADIM 1</div>
+    <div class="setup-desc"><a class="setup-link" href="https://supabase.com" target="_blank">supabase.com</a>'da ücretsiz hesap aç → Yeni proje oluştur</div>
+    <div class="setup-step">ADIM 2</div>
+    <div class="setup-desc">SQL Editor'e git → Aşağıdaki kodu çalıştır:</div>
+    <div style="background:var(--bg3);border-radius:var(--r3);padding:10px;font-family:'DM Mono',monospace;font-size:11px;color:var(--text2);white-space:pre-wrap;margin-bottom:12px">CREATE TABLE sportpro (
+  key TEXT PRIMARY KEY,
+  value JSONB,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);</div>
+    <div class="setup-step">ADIM 3</div>
+    <div class="setup-desc">Settings → API → Project URL ve anon key'i buraya yapıştır:</div>
+    <div style="margin-bottom:8px">
+      <div class="il">Supabase URL</div>
+      <input type="text" id="sb-url" placeholder="https://xxxxx.supabase.co">
+    </div>
+    <div style="margin-bottom:12px">
+      <div class="il">Supabase Anon Key</div>
+      <input type="text" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5...">
+    </div>
+    <button class="btn btn-green btn-block" onclick="setupSupabase()">Bağlan ve Başla →</button>
+  </div>
+
+  <div class="setup-or">— ya da —</div>
+  <button class="btn" onclick="useLocal()">Senkronsuz Devam Et (yalnızca bu cihaz)</button>
+</div>
+
+<div id="toast" class="toast">✓ Kaydedildi</div>
+
+<main>
+  <!-- SYNC BAR -->
+  <div id="sync-bar" class="sync-bar" style="display:none">
+    <div class="sync-dot local" id="sync-dot"></div>
+    <span id="sync-text" style="color:var(--text2)">Yerel mod</span>
+    <span style="flex:1"></span>
+    <button class="btn btn-sm" style="padding:4px 10px;font-size:11px" onclick="openSetup()">Sync Kur</button>
+  </div>
+
+  <!-- TODAY -->
+  <div id="p-today" class="page active">
+    <div class="page-title">Bugün</div>
+    <div class="page-sub" id="today-date"></div>
+
+    <div class="section-label">💧 Su</div>
+    <div class="card">
+      <div class="water-big-display">
+        <div class="water-big-num" id="t-water-num">0</div>
+        <div class="water-big-goal">/ <span id="t-water-goal">2500</span> ml hedef</div>
+      </div>
+      <div class="water-bar-container" id="t-water-bar-container">
+        <div class="water-bar-fill" id="t-water-bar-fill" style="width:0%"></div>
+        <div class="water-bar-text">
+          <span class="water-bar-left" id="t-water-pct">0%</span>
+          <span class="water-bar-right" id="t-water-rem">2500 ml kaldı</span>
+        </div>
+      </div>
+      <div class="water-segments" id="t-water-segs"></div>
+      <div class="water-btns">
+        <button class="water-adj-btn minus" onclick="adjustWater(-250)" title="-250ml">−</button>
+        <button class="water-adj-btn plus" onclick="adjustWater(250)" title="+250ml">+</button>
+        <button class="water-adj-btn minus" onclick="adjustWater(-1000)" title="-1L" style="font-size:13px;font-weight:700">−1L</button>
+      </div>
+      <div style="text-align:center;font-size:12px;color:var(--text3)">Her + butonu 250ml ekler (maks 10L)</div>
+    </div>
+
+    <div class="section-label">👟 Adım</div>
+    <div class="card">
+      <div class="il">Bugünkü adım sayısı</div>
+      <div class="input-row">
+        <input type="number" id="t-steps-in" placeholder="örn. 8500" min="0" max="100000">
+        <button class="btn btn-green" onclick="saveSteps()">Kaydet</button>
+      </div>
+      <div class="metric-grid two" style="margin-top:12px">
+        <div class="metric"><div class="m-label">Bugün</div><div class="m-val" id="t-steps-val" style="font-size:18px">—</div></div>
+        <div class="metric"><div class="m-label">Hedef</div><div class="m-val" style="font-size:18px">10.000</div></div>
+      </div>
+    </div>
+
+    <div class="section-label">⚖️ Sabah Kilosu</div>
+    <div class="card">
+      <div class="il">Kilonu gir (kg)</div>
+      <div class="input-row">
+        <input type="number" id="t-weight-in" placeholder="örn. 75.2" step="0.1" min="30" max="300">
+        <button class="btn btn-green" onclick="saveWeight('t-weight-in')">Kaydet</button>
+      </div>
+      <div id="t-last-weight" style="margin-top:10px;font-size:13px;color:var(--text2)"></div>
+    </div>
+
+    <div class="section-label">🏋️ Bugünkü Antrenman</div>
+    <div class="card"><div id="t-workout"></div></div>
+  </div>
+
+  <!-- WATER -->
+  <div id="p-water" class="page">
+    <div class="page-title">Su Takibi</div>
+    <div class="page-sub" id="w-goal-sub">Günlük hedef: 2500 ml</div>
+
+    <div class="card">
+      <div class="water-big-display">
+        <div class="water-big-num" id="w-water-num">0</div>
+        <div class="water-big-goal">/ <span id="w-water-goal-lbl">2500</span> ml</div>
+      </div>
+      <div class="water-bar-container">
+        <div class="water-bar-fill" id="w-water-bar-fill" style="width:0%"></div>
+        <div class="water-bar-text">
+          <span class="water-bar-left" id="w-water-pct">0%</span>
+          <span class="water-bar-right" id="w-water-rem">kaldı</span>
+        </div>
+      </div>
+      <div class="water-segments" id="w-water-segs"></div>
+
+      <div class="water-btns" style="margin-top:16px">
+        <button class="water-adj-btn minus" onclick="adjustWater(-250)">−</button>
+        <button class="water-adj-btn plus" onclick="adjustWater(250)">+</button>
+        <button class="water-adj-btn minus" onclick="adjustWater(-1000)" style="font-size:13px;font-weight:700">−1L</button>
+      </div>
+      <div style="text-align:center;font-size:12px;color:var(--text3);margin-top:6px">+ = +250ml &nbsp;|&nbsp; Maks 10.000ml (10L)</div>
+    </div>
+
+    <div class="card">
+      <div class="section-label" style="margin-top:0">Hedef Ayarla</div>
+      <div class="input-row">
+        <input type="number" id="w-goal-input" placeholder="2500" min="500" max="10000" step="250">
+        <button class="btn btn-green" onclick="saveGoal()">Kaydet</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label" style="margin-top:0">Bu hafta</div>
+      <div class="week-bars" id="w-weekly"></div>
+    </div>
+  </div>
+
+  <!-- WEIGHT -->
+  <div id="p-weight" class="page">
+    <div class="page-title">Kilo Takibi</div>
+    <div class="page-sub">Sabah aynı saatte tartı</div>
+    <div class="card">
+      <div class="metric-grid two" style="margin-bottom:14px">
+        <div class="metric"><div class="m-label">Son kilo</div><div class="m-val" id="kg-last">— <span class="m-unit">kg</span></div></div>
+        <div class="metric"><div class="m-label">30 günlük fark</div><div class="m-val" id="kg-diff" style="font-size:18px">—</div></div>
+      </div>
+      <div class="il">Bugün (kg)</div>
+      <div class="input-row">
+        <input type="number" id="wt-in" placeholder="örn. 75.2" step="0.1" min="30" max="300">
+        <button class="btn btn-green" onclick="saveWeight('wt-in')">Kaydet</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-label" style="margin-top:0">Son 30 gün</div>
+      <div class="chart-wrap"><canvas id="weight-chart" role="img" aria-label="Kilo grafigi">Kilo grafigi</canvas></div>
+    </div>
+    <div class="card"><div class="section-label" style="margin-top:0">Kayıtlar</div><div id="weight-log"></div></div>
+  </div>
+
+  <!-- WORKOUT -->
+  <div id="p-workout" class="page">
+    <div class="page-title">Antrenman</div>
+    <div class="page-sub">Haftalık program — düzenlemek için uzun bas</div>
+    <div id="workout-plan"></div>
+  </div>
+
+  <!-- LIFTS -->
+  <div id="p-lifts" class="page">
+    <div class="page-title">Ağırlık Takibi</div>
+    <div class="page-sub">Egzersiz bazlı gelişim</div>
+    <div class="add-form">
+      <div class="section-label" style="margin-top:0">Yeni kayıt</div>
+      <div class="add-form-row">
+        <div>
+          <div class="il">Egzersiz</div>
+          <input type="text" id="l-name" placeholder="Bench Press" list="ex-list">
+          <datalist id="ex-list"><option value="Bench Press"><option value="Squat"><option value="Deadlift"><option value="Overhead Press"><option value="Pull-up"><option value="Bent Over Row"><option value="Incline Press"><option value="Leg Press"><option value="Barbell Curl"><option value="Tricep Pushdown"><option value="Lateral Raise"><option value="Leg Curl"><option value="Romanian Deadlift"><option value="Cable Flye"><option value="Hammer Curl"><option value="Calf Raise"><option value="Plank"></datalist>
+        </div>
+      </div>
+      <div class="add-form-row">
+        <div><div class="il">Ağırlık (kg)</div><input type="number" id="l-kg" placeholder="80" step="2.5" min="0"></div>
+        <div><div class="il">Set</div><input type="number" id="l-sets" placeholder="4" min="1" max="20"></div>
+        <div><div class="il">Tekrar</div><input type="number" id="l-reps" placeholder="8" min="1" max="100"></div>
+      </div>
+      <button class="btn btn-green btn-block" onclick="addLift()">💾 Kaydet</button>
+    </div>
+    <div id="lift-log"></div>
+  </div>
+</main>
+
+<nav>
+  <button class="nb active" onclick="showPage('today',this)" title="Bugün">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+    Bugün
+  </button>
+  <button class="nb" onclick="showPage('water',this)" title="Su">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c0 0-7 7-7 12a7 7 0 0014 0c0-5-7-12-7-12z"/></svg>
+    Su
+  </button>
+  <button class="nb" onclick="showPage('weight',this)" title="Kilo">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="15" rx="2"/><path stroke-linecap="round" d="M8 6V5a4 4 0 018 0v1"/></svg>
+    Kilo
+  </button>
+  <button class="nb" onclick="showPage('workout',this)" title="Antrenman">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h11M6.5 17.5h11M4 12h16M4 12l-2-2m2 2l-2 2M20 12l2-2m-2 2l2 2"/></svg>
+    Antrenman
+  </button>
+  <button class="nb" onclick="showPage('lifts',this)" title="Ağırlık">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h2l2-3h10l2 3h2M5 7v10M19 7v10M9 7v10M15 7v10"/></svg>
+    Ağırlık
+  </button>
+</nav>
+
+<script>
+// ─── CONFIG ────────────────────────────────────────────────────────────────
+const GLASS_ML = 250;
+const MAX_WATER = 10000;
+const DAYS_TR = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+
+const WORKOUT = [
+  {day:'Pazartesi',type:'Göğüs & Triceps',badge:'train',exercises:[
+    {n:'Bench Press',s:'4×8',i:'🏋️'},{n:'Incline Dumbbell Press',s:'3×10',i:'🏋️'},
+    {n:'Cable Flye',s:'3×12',i:'🔄'},{n:'Tricep Pushdown',s:'3×12',i:'⬇️'},{n:'Overhead Tricep Ext.',s:'3×10',i:'⬆️'}]},
+  {day:'Salı',type:'Sırt & Biceps',badge:'train',exercises:[
+    {n:'Pull-up',s:'4×8',i:'⬆️'},{n:'Bent Over Row',s:'4×8',i:'🏋️'},
+    {n:'Lat Pulldown',s:'3×10',i:'⬇️'},{n:'Barbell Curl',s:'3×10',i:'💪'},{n:'Hammer Curl',s:'3×12',i:'🔨'}]},
+  {day:'Çarşamba',type:'Dinlenme',badge:'rest',exercises:[]},
+  {day:'Perşembe',type:'Bacak',badge:'train',exercises:[
+    {n:'Squat',s:'4×8',i:'🏋️'},{n:'Leg Press',s:'4×10',i:'⬇️'},
+    {n:'Romanian Deadlift',s:'3×10',i:'🏋️'},{n:'Leg Curl',s:'3×12',i:'🔄'},{n:'Calf Raise',s:'4×15',i:'⬆️'}]},
+  {day:'Cuma',type:'Omuz & Core',badge:'train',exercises:[
+    {n:'Overhead Press',s:'4×8',i:'🏋️'},{n:'Lateral Raise',s:'3×12',i:'↔️'},
+    {n:'Face Pull',s:'3×12',i:'🔄'},{n:'Plank',s:'3×60sn',i:'⏱'},{n:'Cable Crunch',s:'3×15',i:'⬇️'}]},
+  {day:'Cumartesi',type:'Kardiyo',badge:'cardio',exercises:[
+    {n:'Koşu / Bisiklet',s:'30–45 dk',i:'🏃'},{n:'Stretching',s:'15 dk',i:'🧘'}]},
+  {day:'Pazar',type:'Dinlenme',badge:'rest',exercises:[]}
+];
+
+// ─── STORAGE LAYER ─────────────────────────────────────────────────────────
+let SB_URL = '', SB_KEY = '', USE_CLOUD = false;
+let syncTimer = null;
+let pendingSync = false;
+
+function lsGet(k,def=null){try{const v=localStorage.getItem(k);return v!==null?JSON.parse(v):def}catch{return def}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+
+async function dbGet(key){
+  if(!USE_CLOUD) return lsGet('sp_'+key);
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/sportpro?key=eq.${key}&select=value`,
+      {headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
+    if(!r.ok)return lsGet('sp_'+key);
+    const d=await r.json();
+    if(d.length){lsSet('sp_'+key,d[0].value);return d[0].value}
+    return lsGet('sp_'+key);
+  }catch{return lsGet('sp_'+key)}
+}
+
+async function dbSet(key,value){
+  lsSet('sp_'+key,value); // always save locally first
+  if(!USE_CLOUD){return}
+  setSyncStatus('syncing','Senkronize ediliyor...');
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/sportpro`,{
+      method:'POST',
+      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},
+      body:JSON.stringify({key,value,updated_at:new Date().toISOString()})
+    });
+    if(r.ok){setSyncStatus('ok','Senkronize ✓ — '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}))}
+    else{setSyncStatus('err','Sync hatası')}
+  }catch{setSyncStatus('err','İnternet bağlantısı yok')}
+}
+
+function setSyncStatus(state, text){
+  const dot=document.getElementById('sync-dot');
+  const txt=document.getElementById('sync-text');
+  if(!dot)return;
+  dot.className='sync-dot '+state;
+  txt.textContent=text;
+}
+
+// ─── STATE ────────────────────────────────────────────────────────────────
+let S = {water:{}, weights:[], steps:{}, lifts:{}, goal:2500};
+
+async function loadAll(){
+  const [water,weights,steps,lifts,goal]=await Promise.all([
+    dbGet('water'),dbGet('weights'),dbGet('steps'),dbGet('lifts'),dbGet('goal')
+  ]);
+  S.water  = water   || {};
+  S.weights= weights || [];
+  S.steps  = steps   || {};
+  S.lifts  = lifts   || {};
+  S.goal   = goal    || 2500;
+}
+
+async function saveKey(key){
+  await dbSet(key, S[key]);
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────
+function todayKey(){return new Date().toISOString().slice(0,10)}
+function todayDayIdx(){const d=new Date().getDay();return d===0?6:d-1}
+function fmt(d){return new Date(d+'T00:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}
+function setText(id,html){const e=document.getElementById(id);if(e)e.innerHTML=html}
+
+let toastTimer;
+function toast(msg='✓ Kaydedildi', isErr=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast'+(isErr?' err':'');
+  clearTimeout(toastTimer);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{t.classList.add('show')}));
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────
+let weightChartInst=null;
+function showPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('p-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='weight')renderWeightChart();
+  if(name==='water'){renderWaterPage();renderWeeklyWater();}
+  // pull fresh data from cloud on page change
+  if(USE_CLOUD)refreshFromCloud();
+}
+
+async function refreshFromCloud(){
+  await loadAll();
+  renderAll();
+}
+
+// ─── WATER ────────────────────────────────────────────────────────────────
+function getTodayWater(){return S.water[todayKey()]||0}
+function getGoal(){return S.goal||2500}
+
+function adjustWater(delta){
+  const k=todayKey();
+  const cur=S.water[k]||0;
+  const next=Math.max(0,Math.min(MAX_WATER,cur+delta));
+  S.water[k]=next;
+  saveKey('water');
+  renderWaterAll();
+  if(delta>0)toast('💧 +'+(delta/1000>=1?delta/1000+'L':delta+'ml'));
+}
+
+function saveGoal(){
+  const v=parseInt(document.getElementById('w-goal-input').value);
+  if(!v||v<500||v>10000){toast('⚠️ 500–10000 ml arası',true);return}
+  S.goal=v;saveKey('goal');
+  document.getElementById('w-goal-input').value='';
+  renderWaterAll();toast('🎯 Hedef '+v+'ml olarak ayarlandı');
+}
+
+function renderWaterAll(){renderTodayWater();renderWaterPage()}
+
+function renderWaterWidget(numId,goalLblId,pctId,remId,fillId,segsId){
+  const ml=getTodayWater(),goal=getGoal();
+  const pct=Math.min(100,Math.round(ml/goal*100));
+  const rem=Math.max(0,goal-ml);
+  const numSegs=Math.ceil(goal/GLASS_ML);
+
+  setText(numId,ml.toLocaleString('tr-TR'));
+  if(goalLblId)setText(goalLblId,goal.toLocaleString('tr-TR'));
+  if(pctId)setText(pctId,pct+'%');
+  if(remId)setText(remId,rem>0?(rem.toLocaleString('tr-TR')+' ml kaldı'):'Hedef tamamlandı! 🎉');
+  const fill=document.getElementById(fillId);
+  if(fill)fill.style.width=pct+'%';
+  const segs=document.getElementById(segsId);
+  if(segs){
+    const filled=Math.round(ml/GLASS_ML);
+    segs.innerHTML=Array.from({length:Math.min(numSegs,40)},(_,i)=>`<div class="wseg ${i<filled?'filled':''}"></div>`).join('');
+  }
+}
+
+function renderTodayWater(){
+  renderWaterWidget('t-water-num','t-water-goal','t-water-pct','t-water-rem','t-water-bar-fill','t-water-segs');
+}
+
+function renderWaterPage(){
+  renderWaterWidget('w-water-num','w-water-goal-lbl','w-water-pct','w-water-rem','w-water-bar-fill','w-water-segs');
+  const goalSub=document.getElementById('w-goal-sub');
+  if(goalSub)goalSub.textContent='Günlük hedef: '+getGoal().toLocaleString('tr-TR')+' ml';
+}
+
+function renderWeeklyWater(){
+  const el=document.getElementById('w-weekly');if(!el)return;
+  const today=new Date(),week=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(today);d.setDate(today.getDate()-i);
+    const k=d.toISOString().slice(0,10);
+    const dayIdx=d.getDay()===0?6:d.getDay()-1;
+    week.push({lbl:DAYS_TR[dayIdx].slice(0,2),val:S.water[k]||0,isToday:i===0});
+  }
+  const goal=getGoal();
+  const max=Math.max(...week.map(d=>d.val),goal);
+  el.innerHTML=week.map(d=>{
+    const pct=max>0?Math.min(100,(d.val/max)*100):0;
+    const atGoal=d.val>=goal;
+    return `<div class="wbar-wrap">
+      <div class="wbar-val">${d.val>=1000?(d.val/1000).toFixed(1)+'L':d.val?d.val:'—'}</div>
+      <div class="wbar-bg"><div class="wbar-fill" style="height:${pct}%;background:${atGoal?'var(--green)':'var(--blue)'}"></div></div>
+      <div class="wbar-lbl" style="color:${d.isToday?'var(--blue)':'var(--text3)'}">${d.lbl}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── WEIGHT ───────────────────────────────────────────────────────────────
+function saveWeight(inputId){
+  const v=parseFloat(document.getElementById(inputId).value);
+  if(!v||v<30||v>300){toast('⚠️ Geçersiz değer',true);return}
+  const k=todayKey();
+  const idx=S.weights.findIndex(w=>w.date===k);
+  if(idx>=0)S.weights[idx].kg=v;
+  else S.weights.push({date:k,kg:v});
+  S.weights.sort((a,b)=>a.date.localeCompare(b.date));
+  saveKey('weights');
+  document.getElementById(inputId).value='';
+  renderWeightAll();toast('⚖️ '+v+' kg kaydedildi');
+}
+
+function renderWeightAll(){
+  renderWeightLog();renderWeightStats();renderTodayLastWeight();
+}
+
+function renderWeightStats(){
+  const last=S.weights[S.weights.length-1];
+  if(last){setText('kg-last',last.kg+' <span class="m-unit">kg</span>')}
+  if(S.weights.length>=2){
+    const cutoff=new Date(todayKey());cutoff.setDate(cutoff.getDate()-30);
+    const cutStr=cutoff.toISOString().slice(0,10);
+    const first=S.weights.find(w=>w.date>=cutStr);
+    if(first){
+      const diff=(S.weights[S.weights.length-1].kg-first.kg).toFixed(1);
+      const col=diff<0?'var(--green)':diff>0?'var(--red)':'var(--text2)';
+      setText('kg-diff',`<span style="color:${col}">${diff>0?'+':''}${diff} kg</span>`);
+    }
+  }
+}
+
+function renderTodayLastWeight(){
+  const el=document.getElementById('t-last-weight');if(!el||!S.weights.length)return;
+  const last=S.weights[S.weights.length-1];
+  el.textContent='Son kayıt: '+last.kg+' kg ('+fmt(last.date)+')';
+}
+
+function renderWeightLog(){
+  const el=document.getElementById('weight-log');if(!el)return;
+  if(!S.weights.length){el.innerHTML='<div class="empty"><div class="empty-icon">⚖️</div><p>Henüz kayıt yok</p></div>';return}
+  const recent=[...S.weights].reverse().slice(0,20);
+  el.innerHTML=recent.map((w,i)=>{
+    const prev=recent[i+1];let badge='';
+    if(prev){const d=(w.kg-prev.kg).toFixed(1);
+      badge=d<0?`<span class="badge badge-down">${d}kg</span>`:d>0?`<span class="badge badge-up">+${d}kg</span>`:`<span class="badge badge-same">±0</span>`}
+    return `<div class="weight-log-item"><span class="wl-date">${fmt(w.date)}</span><span class="wl-kg">${w.kg} kg</span>${badge}</div>`;
+  }).join('');
+}
+
+function renderWeightChart(){
+  const canvas=document.getElementById('weight-chart');if(!canvas)return;
+  const data=S.weights.slice(-30);
+  if(weightChartInst){weightChartInst.destroy();weightChartInst=null}
+  if(!data.length)return;
+  weightChartInst=new Chart(canvas,{
+    type:'line',
+    data:{labels:data.map(d=>fmt(d.date)),datasets:[{
+      label:'Kilo',data:data.map(d=>d.kg),
+      borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.08)',
+      borderWidth:2,pointBackgroundColor:'#22c55e',pointRadius:4,pointHoverRadius:6,
+      tension:0.35,fill:true
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#1e1e1e',borderColor:'#333',borderWidth:1,titleColor:'#f0f0f0',bodyColor:'#888',padding:10}},
+      scales:{
+        x:{ticks:{color:'#555',font:{size:10,family:'DM Mono'},maxRotation:45},grid:{color:'rgba(255,255,255,0.04)'},border:{color:'#2a2a2a'}},
+        y:{ticks:{color:'#555',font:{size:10,family:'DM Mono'}},grid:{color:'rgba(255,255,255,0.04)'},border:{color:'#2a2a2a'}}
+      }}
+  });
+}
+
+// ─── STEPS ────────────────────────────────────────────────────────────────
+function saveSteps(){
+  const v=parseInt(document.getElementById('t-steps-in').value);
+  if(!v||v<0){toast('⚠️ Geçersiz adım sayısı',true);return}
+  S.steps[todayKey()]=v;saveKey('steps');
+  document.getElementById('t-steps-in').value='';
+  renderSteps();toast('👟 '+v.toLocaleString('tr-TR')+' adım kaydedildi');
+}
+
+function renderSteps(){
+  const v=S.steps[todayKey()];
+  setText('t-steps-val',v?v.toLocaleString('tr-TR'):'—');
+}
+
+// ─── WORKOUT ──────────────────────────────────────────────────────────────
+function renderWorkoutPlan(){
+  const el=document.getElementById('workout-plan');if(!el)return;
+  const todayIdx=todayDayIdx();
+  el.innerHTML=WORKOUT.map((p,i)=>{
+    const isToday=i===todayIdx;
+    const bc=isToday?'bd-today':p.badge==='rest'?'bd-rest':p.badge==='cardio'?'bd-cardio':'bd-train';
+    const exHtml=p.exercises.length?`<div class="wday-body">`+
+      p.exercises.map(e=>`<div class="ex-row"><span class="ex-icon">${e.i}</span><span class="ex-name">${e.n}</span><span class="ex-sets">${e.s}</span></div>`).join('')+`</div>`:'';
+    return `<div class="wday ${isToday?'today open':''}" onclick="this.classList.toggle('open')">
+      <div class="wday-head">
+        <div><div class="wday-name">${p.day}</div></div>
+        <div style="display:flex;align-items:center;gap:8px"><span class="wday-badge ${bc}">${isToday?'Bugün ✓':p.type}</span><span class="chevron">▾</span></div>
+      </div>${exHtml}</div>`;
+  }).join('');
+}
+
+function renderTodayWorkout(){
+  const el=document.getElementById('t-workout');if(!el)return;
+  const p=WORKOUT[todayDayIdx()];
+  if(!p.exercises.length){el.innerHTML='<div class="empty"><div class="empty-icon">🛋️</div><p>Bugün dinlenme günü!</p></div>';return}
+  el.innerHTML=`<div class="today-workout-box"><div class="twb-title">🏋️ ${p.type}</div>`+
+    p.exercises.map(e=>`<div class="ex-row"><span class="ex-icon">${e.i}</span><span class="ex-name">${e.n}</span><span class="ex-sets">${e.s}</span></div>`).join('')+`</div>`;
+}
+
+// ─── LIFTS ────────────────────────────────────────────────────────────────
+function addLift(){
+  const name=document.getElementById('l-name').value.trim();
+  const kg=parseFloat(document.getElementById('l-kg').value);
+  const sets=parseInt(document.getElementById('l-sets').value)||1;
+  const reps=parseInt(document.getElementById('l-reps').value);
+  if(!name||!kg||!reps){toast('⚠️ Tüm alanları doldur',true);return}
+  if(!S.lifts[name])S.lifts[name]=[];
+  S.lifts[name].push({date:todayKey(),kg,sets,reps});
+  saveKey('lifts');renderLiftLog();
+  ['l-name','l-kg','l-sets','l-reps'].forEach(id=>{document.getElementById(id).value=''});
+  toast('💪 '+name+' kaydedildi');
+}
+
+function renderLiftLog(){
+  const el=document.getElementById('lift-log');if(!el)return;
+  const names=Object.keys(S.lifts);
+  if(!names.length){el.innerHTML='<div class="empty"><div class="empty-icon">🏋️</div><p>Henüz kayıt yok.</p></div>';return}
+  el.innerHTML=`<div class="card">`+names.map(name=>{
+    const entries=S.lifts[name].slice(-10);
+    const maxKg=Math.max(...entries.map(e=>e.kg));
+    const last=entries[entries.length-1],prev=entries[entries.length-2];
+    let trend='';
+    if(prev&&last){const d=(last.kg-prev.kg);
+      trend=d>0?`<span class="lift-trend lt-up">↑ +${d.toFixed(1)}kg</span>`:d<0?`<span class="lift-trend lt-down">↓ ${d.toFixed(1)}kg</span>`:`<span class="lift-trend lt-same">Aynı</span>`}
+    return `<div class="lift-item"><div class="lift-head"><div class="lift-name-text">${name}</div>${trend}</div>
+      <div class="lift-history">${entries.map(e=>{const best=e.kg===maxKg;return`<div class="lift-entry ${best?'best':''}"><div class="le-date">${fmt(e.date)}</div><div class="le-kg">${e.kg}</div><div class="le-reps">${e.sets}×${e.reps}</div></div>`}).join('')}</div></div>`;
+  }).join('')+`</div>`;
+}
+
+// ─── SETUP / SUPABASE ────────────────────────────────────────────────────
+async function setupSupabase(){
+  const url=document.getElementById('sb-url').value.trim().replace(/\/$/,'');
+  const key=document.getElementById('sb-key').value.trim();
+  if(!url||!key){toast('⚠️ URL ve Key gerekli',true);return}
+  // test connection
+  try{
+    const r=await fetch(`${url}/rest/v1/sportpro?limit=1`,
+      {headers:{'apikey':key,'Authorization':'Bearer '+key}});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+  }catch(e){toast('❌ Bağlanamadı: '+e.message,true);return}
+  SB_URL=url;SB_KEY=key;USE_CLOUD=true;
+  localStorage.setItem('sp_sb_url',url);localStorage.setItem('sp_sb_key',key);
+  document.getElementById('setup-overlay').classList.add('hidden');
+  document.getElementById('sync-bar').style.display='flex';
+  setSyncStatus('syncing','Veriler yükleniyor...');
+  await loadAll();renderAll();
+  setSyncStatus('ok','Senkronize ✓');
+  toast('✅ Supabase bağlandı!');
+}
+
+function useLocal(){
+  localStorage.setItem('sp_mode','local');
+  document.getElementById('setup-overlay').classList.add('hidden');
+  document.getElementById('sync-bar').style.display='flex';
+  setSyncStatus('local','Yerel mod (bu cihaz)');
+  renderAll();
+}
+
+function openSetup(){
+  document.getElementById('setup-overlay').classList.remove('hidden');
+}
+
+// ─── RENDER ALL ──────────────────────────────────────────────────────────
+function renderAll(){
+  renderTodayWater();renderWaterPage();renderWeeklyWater();
+  renderSteps();renderTodayWorkout();renderTodayLastWeight();
+  renderWeightAll();renderWorkoutPlan();renderLiftLog();
+  // today date
+  const el=document.getElementById('today-date');
+  if(el)el.textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────
+(async()=>{
+  const savedUrl=localStorage.getItem('sp_sb_url');
+  const savedKey=localStorage.getItem('sp_sb_key');
+  const mode=localStorage.getItem('sp_mode');
+
+  if(savedUrl&&savedKey){
+    SB_URL=savedUrl;SB_KEY=savedKey;USE_CLOUD=true;
+    document.getElementById('sync-bar').style.display='flex';
+    setSyncStatus('syncing','Yükleniyor...');
+    await loadAll();renderAll();
+    setSyncStatus('ok','Senkronize ✓');
+  } else if(mode==='local'){
+    await loadAll();renderAll();
+    document.getElementById('sync-bar').style.display='flex';
+    setSyncStatus('local','Yerel mod');
+  } else {
+    // first run — show setup
+    await loadAll();renderAll();
+    document.getElementById('setup-overlay').classList.remove('hidden');
+  }
+})();
+
+// auto-refresh from cloud every 60s when tab is visible
+setInterval(()=>{if(USE_CLOUD&&!document.hidden)refreshFromCloud()},60000);
+document.addEventListener('visibilitychange',()=>{if(USE_CLOUD&&!document.hidden)refreshFromCloud()});
+</script>
+</body>
+</html>
